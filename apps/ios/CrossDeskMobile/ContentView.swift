@@ -1097,10 +1097,10 @@ private struct ServerSettingsView: View {
 
     init(session: RemoteSessionModel) {
         self.session = session
-        let server = session.customServer
-        _usesCustomServer = State(initialValue: server != nil)
-        _customServerHost = State(initialValue: server?.host ?? "")
-        _customServerPort = State(initialValue: server.map { String($0.signalPort) } ?? "")
+        session.setCustomServer(nil)
+        _usesCustomServer = State(initialValue: false)
+        _customServerHost = State(initialValue: "")
+        _customServerPort = State(initialValue: "")
     }
 
     var body: some View {
@@ -1129,41 +1129,7 @@ private struct ServerSettingsView: View {
                 Text(NSLocalizedString("默认关闭。开启后，iPhone 连接时进入并保持横屏；关闭时跟随设备方向。iPad 不受影响。", comment: ""))
             }
             Section {
-                DisclosureGroup(isExpanded: $serverConfigurationExpanded) {
-                    Toggle(NSLocalizedString("使用自定义服务器", comment: ""), isOn: $usesCustomServer)
-                    if usesCustomServer {
-                        LabeledContent(NSLocalizedString("地址", comment: "")) {
-                            TextField(NSLocalizedString("填写服务器地址", comment: ""), text: $customServerHost)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .keyboardType(.URL)
-                                .multilineTextAlignment(.trailing)
-                                .focused($focusedServerField, equals: .host)
-                                .submitLabel(.next)
-                                .onSubmit { focusedServerField = .port }
-                                .accessibilityLabel(NSLocalizedString("服务器地址", comment: ""))
-                        }
-                        LabeledContent(NSLocalizedString("端口", comment: "")) {
-                            TextField(NSLocalizedString("填写端口", comment: ""), text: $customServerPort)
-                                .keyboardType(.numberPad)
-                                .multilineTextAlignment(.trailing)
-                                .focused($focusedServerField, equals: .port)
-                                .accessibilityLabel(NSLocalizedString("服务器端口", comment: ""))
-                        }
-                    }
-                } label: {
-                    HStack {
-                        Text(NSLocalizedString("服务器", comment: ""))
-                        Spacer()
-                        Text(usesCustomServer ? NSLocalizedString("自定义", comment: "") : NSLocalizedString("默认", comment: ""))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } footer: {
-                if let serverConfigurationError {
-                    Text(serverConfigurationError)
-                        .foregroundStyle(.red)
-                }
+                LabeledContent(NSLocalizedString("服务器", comment: ""), value: NSLocalizedString("内置", comment: ""))
                 if let warning = session.identityStorageWarning {
                     Text(warning)
                         .foregroundStyle(.orange)
@@ -1223,9 +1189,9 @@ private struct ServerSettingsView: View {
             if field == nil { validateAndApplyServerConfiguration() }
         }
         .onDisappear {
-            // Native back navigation can remove the view before focus updates.
+            // Custom signaling is no longer configurable; always restore built-in.
             focusedServerField = nil
-            validateAndApplyServerConfiguration()
+            session.setCustomServer(nil)
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {

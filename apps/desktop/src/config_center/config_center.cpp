@@ -211,6 +211,14 @@ int ConfigCenter::Load() {
   } else {
     signal_server_port_ = 0;
   }
+  // This build is pinned to the server's bound domain. Migrate any previous
+  // official/custom endpoint so older config files cannot reconnect elsewhere.
+  if (signal_server_host_ != signal_server_host_default_ ||
+      signal_server_port_ != server_port_default_) {
+    signal_server_host_ = signal_server_host_default_;
+    signal_server_port_ = server_port_default_;
+    persist_config_migration = true;
+  }
   enable_autostart_ =
       ini_->GetBoolValue(section_, "enable_autostart", enable_autostart_);
   enable_daemon_ = ini_->GetBoolValue(section_, "enable_daemon", enable_daemon_);

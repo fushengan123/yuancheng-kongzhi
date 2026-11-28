@@ -167,9 +167,11 @@ class ConfigCenter {
   static constexpr bool kDefaultDisableReceiverPaddingProbing = true;
   bool disable_receiver_padding_probing_ = kDefaultDisableReceiverPaddingProbing;
   std::string signal_server_host_ = "";
-  std::string signal_server_host_default_ = "api.crossdesk.cn";
+  // Built-in signaling endpoint: the server's bound domain with a valid TLS
+  // certificate, routed by Nginx to the local signaling service.
+  std::string signal_server_host_default_ = "053988.xyz/signal";
   int signal_server_port_ = 0;
-  int server_port_default_ = 9099;
+  int server_port_default_ = 443;
   bool enable_self_hosted_ = false;
   bool enable_autostart_ = false;
   bool enable_daemon_ = false;

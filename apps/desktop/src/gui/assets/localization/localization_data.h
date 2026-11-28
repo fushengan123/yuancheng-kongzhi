@@ -807,7 +807,7 @@ inline constexpr NamedTranslation kNamedTranslations[] = {
   {"enable_autostart", "开机自启"},
   {"enable_daemon", "启用守护进程"},
   {"privacy_on_connect", "被连接时开启隐私屏"},
-  {"lock_on_disconnect", "连接断开后锁屏"},
+  {"lock_on_disconnect", "结束远控后锁屏（关闭则不锁屏）"},
   {"takes_effect_after_restart", "重启后生效"},
   {"select_file", "选择文件发送"},
   {"file_transfer_progress", "文件传输进度"},

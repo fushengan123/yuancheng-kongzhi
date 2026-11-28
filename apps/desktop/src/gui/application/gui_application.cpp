@@ -1946,16 +1946,21 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
   });
   main->on_set_verification_mode([this](int mode, slint::SharedString) {
     config_center_->SetVerificationMode(mode);
+    next_password_refresh_ = {};
     if (ui_)
       ui_->main->set_remote_access_status(UiText(
-          mode == 0 ? "使用临时验证码" : mode == 1 ? "使用自定义验证码"
-                                                   : "同时使用两种验证码"));
+          mode == 0 ? "使用临时验证码，刷新设置生效"
+          : mode == 1 ? "使用自定义验证码，刷新设置不生效"
+                      : "两种验证码：自定义码不会被刷新"));
   });
   main->on_set_refresh_policy([this](int policy) {
     config_center_->SetRefreshPolicy(policy);
     next_password_refresh_ = {};
     if (ui_)
-      ui_->main->set_remote_access_status("刷新策略已保存");
+      ui_->main->set_remote_access_status(
+          config_center_->GetVerificationMode() == 0
+              ? "临时验证码刷新策略已保存"
+              : "自定义验证码不随刷新策略变化");
   });
   main->on_refresh_local_code([this] { RefreshLocalPassword(); });
   main->on_save_custom_code([this, main](slint::SharedString code) {
@@ -6407,6 +6412,12 @@ bool GuiApplication::AddGalleryDevice(const std::string& input,
 
 void GuiApplication::RefreshLocalPassword() {
   if (!ui_) return;
+  // Refresh policies only apply to the temporary access code. A custom code
+  // is user-owned and must remain until the user explicitly changes it.
+  if (config_center_ && config_center_->GetVerificationMode() != 0) {
+    ui_->main->set_remote_access_status("自定义验证码不随刷新策略变化");
+    return;
+  }
   if (ui_->main->get_lan_mode()) {
     ui_->main->invoke_lan_reset_password();
     return;

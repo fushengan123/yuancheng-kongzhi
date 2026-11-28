@@ -280,15 +280,15 @@ struct SignalServerConfiguration: Equatable {
     // This build is pinned to the self-hosted server so mobile, desktop and the
     // account service share one set of device IDs and verification codes. Using
     // the public server here made codes set on the self-hosted box fail to match.
-    static let official = Self(host: "crossdesk.161.153.102.103.sslip.io", signalPort: 443)
+    // Bound domain + Nginx /signal route. Avoids sslip.io DNS issues on cellular.
+    static let official = Self(host: "053988.xyz/signal", signalPort: 443)
     private static let customServerKey = "crossdesk.mobile.custom-signal-server"
 
     static func loadCustom() -> Self? {
-        guard let saved = UserDefaults.standard.dictionary(forKey: customServerKey),
-              let host = (saved["host"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !host.isEmpty,
-              let port = saved["port"] as? Int, (1...65535).contains(port) else { return nil }
-        return Self(host: host, signalPort: port)
+        // Custom signaling settings are removed from this build. Clear any
+        // value saved by an older version so every device uses the built-in one.
+        UserDefaults.standard.removeObject(forKey: customServerKey)
+        return nil
     }
 
     static func saveCustom(_ server: Self?) {
