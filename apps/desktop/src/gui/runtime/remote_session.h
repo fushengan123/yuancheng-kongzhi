@@ -153,7 +153,8 @@ struct RemoteSession {
   bool streaming_ = false;
   bool p2p_mode_ = true;
   bool remember_password_ = false;
-  char remote_password_[7] = "";
+  // Holds either a 6-character device code or an "acct:<token>" credential.
+  char remote_password_[128] = "";
   ConnectionAuthState connection_auth_;
   // Reused across frames by the decode callback thread when a CPU NV12
   // native frame has to be materialized for a renderer that rejects it.

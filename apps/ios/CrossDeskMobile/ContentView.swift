@@ -1353,7 +1353,7 @@ struct MobileAccountView: View {
                         LabeledContent(NSLocalizedString("账号", comment: ""), value: store.accountName)
                         Button(NSLocalizedString("退出登录", comment: ""), role: .destructive) { store.logout() }
                     }
-                    Section(NSLocalizedString("我的设备", comment: "")) {
+                    Section(NSLocalizedString("我的设备 · 免密连接", comment: "")) {
                         if store.devices.isEmpty {
                             Text(NSLocalizedString("暂无已绑定设备", comment: ""))
                                 .foregroundStyle(.secondary)
@@ -1367,7 +1367,10 @@ struct MobileAccountView: View {
                                 Spacer()
                                 Button(NSLocalizedString("连接", comment: "")) {
                                     session.remoteID = device.device_id
-                                    session.connect(password: device.password, rememberPassword: true)
+                                    // Same-account devices authenticate with the login token;
+                                    // no device access code is stored or typed on mobile.
+                                    session.connect(password: "acct:" + store.token,
+                                                    rememberPassword: false)
                                     dismiss()
                                 }
                                 .buttonStyle(.borderedProminent)

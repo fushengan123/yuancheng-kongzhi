@@ -179,6 +179,16 @@ std::optional<std::string> GenerateRandomPassword(std::string_view current) {
   return password;
 }
 
+constexpr std::string_view kAccountCredentialPrefix = "acct:";
+
+bool IsAccountCredential(const std::string& value) {
+  return value.size() > kAccountCredentialPrefix.size() &&
+         value.size() <= 128 &&
+         value.compare(0, kAccountCredentialPrefix.size(),
+                       kAccountCredentialPrefix) == 0 &&
+         value.find_first_of(" \t\r\n") == std::string::npos;
+}
+
 std::string CreatePasswordChangeRequestId(uint64_t sequence) {
   const auto timestamp = std::chrono::system_clock::now()
                              .time_since_epoch()
@@ -2405,9 +2415,11 @@ void GuiApplication::BindMainCallbacks(bool gallery_window) {
                                              bool remember) {
     const auto props = FindRemoteSession(ui_->connection_dialog_remote_id);
     const std::string password(value);
-    if (!props || password.empty() || password.size() > 6) {
+    if (!props || password.empty() ||
+        (!IsAccountCredential(password) && password.size() > 6)) {
       return;
     }
+    if (password.size() >= sizeof(props->remote_password_)) return;
     if (!props->connection_auth_.Begin(password)) return;
     std::memset(props->remote_password_, 0, sizeof(props->remote_password_));
     std::memcpy(props->remote_password_, password.data(), password.size());
@@ -4099,7 +4111,10 @@ void GuiApplication::SyncConnectionDialog() {
   dialog->set_connection_validating(auth.validating);
   if (password_required && !auth.validating &&
       !ui_->connection_password_initialized) {
-    dialog->set_connection_password(props->remote_password_);
+    const std::string prefilled(props->remote_password_);
+    const std::string visible =
+        IsAccountCredential(prefilled) ? std::string() : prefilled;
+    dialog->set_connection_password(UiText(visible));
     dialog->set_connection_remember_password(props->remember_password_);
     ui_->connection_password_initialized = true;
   } else if (!password_required) {
@@ -6341,10 +6356,11 @@ bool GuiApplication::AddGalleryDevice(const std::string& input,
   const auto id = gallery::Workspace::NormalizeId(input);
   if (!gallery::Workspace::ValidId(id))
     return error("请输入有效的 9 位设备 ID");
-  if (password.empty() || password.size() > 6 ||
-      password.find_first_not_of(
-          "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") !=
-          std::string::npos)
+  if (!IsAccountCredential(password) &&
+      (password.empty() || password.size() > 6 ||
+       password.find_first_not_of(
+           "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") !=
+           std::string::npos))
     return error("请输入 1–6 位英文字母或数字密码");
   if (!signal_connected_)
     return error("尚未连接服务器，请稍后重试");
@@ -6502,7 +6518,7 @@ void GuiApplication::RefreshAccount() {
         ui::AccountDevice device{};
         device.id = UiText(item.id);
         device.alias = UiText(item.alias);
-        device.password = UiText(item.password);
+        device.password = "";  // Account devices connect with the login token.
         device.online = item.online;
         devices.push_back(std::move(device));
       }
@@ -6516,8 +6532,16 @@ void GuiApplication::RefreshAccount() {
 
 void GuiApplication::ConnectAccountDevice(const std::string& id,
                                           const std::string& password) {
+  (void)password;  // Account devices authenticate with the login token instead.
   if (!ui_) return;
-  if (AddGalleryDevice(id, password, "", true)) {
+  if (account_token_.empty()) {
+    ui_->main->set_account_status("账号登录已过期，请重新登录");
+    return;
+  }
+  const std::string credential =
+      std::string(kAccountCredentialPrefix.data(), kAccountCredentialPrefix.size()) +
+      account_token_;
+  if (AddGalleryDevice(id, credential, "", false)) {
     ui_->main->set_account_open(false);
     ui_->main->set_account_status("");
   }
