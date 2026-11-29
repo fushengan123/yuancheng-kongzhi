@@ -1252,12 +1252,14 @@ final class MobileAccountStore: ObservableObject {
     @Published var accountName = UserDefaults.standard.string(forKey: "crossdesk.account.name") ?? ""
     @Published var devices: [MobileAccountDevice] = []
 
-    private let host = "account.161.153.102.103.sslip.io"
+    // Account API is served from the server's bound domain so cellular networks
+    // do not depend on sslip.io DNS. Nginx strips the /account prefix upstream.
+    private let host = "053988.xyz"
     private let port = 443
     var signedIn: Bool { !token.isEmpty }
 
     private func request(_ path: String, body: [String: Any], token: String? = nil) async throws -> [String: Any] {
-        var request = URLRequest(url: URL(string: "https://\(host):\(port)\(path)")!)
+        var request = URLRequest(url: URL(string: "https://\(host):\(port)/account\(path)")!)
         request.httpMethod = "POST"
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -1277,8 +1279,11 @@ final class MobileAccountStore: ObservableObject {
         busy = true; error = ""
         defer { busy = false }
         do {
-            let object = try await request("/api/account/login",
-                body: ["username": username, "password": password, "create": createAccount, "client": "ios"])
+            // Registration and login are separate endpoints on the server; the
+            // old build always called login and silently ignored "create".
+            let endpoint = createAccount ? "/api/account/register" : "/api/account/login"
+            let object = try await request(endpoint,
+                body: ["username": username, "password": password, "client": "ios"])
             token = object["token"] as? String ?? ""
             accountName = object["username"] as? String ?? username
             UserDefaults.standard.set(token, forKey: "crossdesk.account.token")

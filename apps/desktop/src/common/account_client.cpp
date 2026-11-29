@@ -56,8 +56,11 @@ HttpResult Request(const std::string& host, int port, const wchar_t* method,
     WinHttpCloseHandle(session);
     return result;
   }
+  // The account API is served under /account/ on the bound domain; nginx strips
+  // that prefix before proxying to the local account service.
+  const std::wstring routed_path = L"/account" + path;
   HINTERNET request = WinHttpOpenRequest(
-      connect, method, path.c_str(), nullptr, WINHTTP_NO_REFERER,
+      connect, method, routed_path.c_str(), nullptr, WINHTTP_NO_REFERER,
       WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
   if (!request) {
     result.error = "无法创建请求";

@@ -11,8 +11,9 @@
 namespace crossdesk {
 namespace account {
 
-inline constexpr const char* kDefaultHost =
-    "account.161.153.102.103.sslip.io";
+// Account API is served from the server's bound domain (same origin as the
+// signaling /signal route) so clients do not depend on sslip.io DNS.
+inline constexpr const char* kDefaultHost = "053988.xyz";
 inline constexpr int kDefaultPort = 443;
 
 struct Device {
